@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Management System</title>
+    <!-- Tailwind CSS for modern UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles to enhance uniqueness */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .card {
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        .food-image {
+            border-radius: 10px;
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            padding-top: 60px;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 400px;
+            border-radius: 10px;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover, .close:focus {
+            color: black;
+        }
+        /* Tooltip for better UX */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 120px;
+            background-color: black;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px 0;
+            position: absolute;
+            z-index: 1;
+            bottom: 100%;
+            left: 50%;
+            margin-left: -60px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="text-white">
+    <div class="container">
+        <h1 class="text-4xl font-bold text-center mb-8 text-white">🍎 Food Management System</h1>
+        
+        <!-- Add Food Form -->
+        <div class="bg-white bg-opacity-20 backdrop-filter backdrop-blur-lg rounded-lg p-6 mb-8">
+            <h2 class="text-2xl mb-4">Add New Food Item</h2>
+            <form id="addForm" class="space-y-4">
+                <div>
+                    <label for="name" class="block text-sm font-medium">Name</label>
+                    <input type="text" id="name" class="mt-1 block w-full px-3 py-2 bg-white bg-opacity-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div>
+                    <label for="category" class="block text-sm font-medium">Category</label>
+                    <select id="category" class="mt-1 block w-full px-3 py-2 bg-white bg-opacity-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <option value="Vegetable">Vegetable</option>
+                        <option value="Fruit">Fruit</option>
+                        <option value="Dairy">Dairy</option>
+                        <option value="Meat">Meat</option>
+                        <option value="Grain">Grain</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="quantity" class="block text-sm font-medium">Quantity (e.g. 500 g)</label>
+                    <input type="text" id="quantity" class="mt-1 block w-full px-3 py-2 bg-white bg-opacity-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div>
+                    <label for="price" class="block text-sm font-medium">Price ($)</label>
+                    <input type="number" id="price" step="0.01" class="mt-1 block w-full px-3 py-2 bg-white bg-opacity-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-full transition duration-300 w-full">Add Food Item</button>
+            </form>
+        </div>
+        
+        <!-- Search Bar -->
+        <div class="mb-6">
+            <input type="text" id="search" placeholder="Search by name or category..." class="w-full px-4 py-2 bg-white bg-opacity-50 border border-gray-300 rounded-full shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+        
+        <!-- Food Items List -->
+        <div id="foodList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        
+        <!-- Total Inventory Value -->
+        <div class="mt-8 bg-white bg-opacity-20 backdrop-filter backdrop-blur-lg rounded-lg p-4 text-center">
+            <h3 class="text-xl">Total Inventory Value: $<span id="totalValue">0.00</span></h3>
+        </div>
+    </div>
+    
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 class="text-2xl mb-4">Edit Food Item</h2>
+            <form id="editForm" class="space-y-4">
+                <input type="hidden" id="editIndex">
+                <div>
+                    <label for="editName" class="block text-sm font-medium">Name</label>
+                    <input type="text" id="editName" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required>
+                </div>
+                <div>
+                    <label for="editCategory" class="block text-sm font-medium">Category</label>
+                    <select id="editCategory" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required>
+                        <option value="Vegetable">Vegetable</option>
+                        <option value="Fruit">Fruit</option>
+                        <option value="Dairy">Dairy</option>
+                        <option value="Meat">Meat</option>
+                        <option value="Grain">Grain</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="editQuantity" class="block text-sm font-medium">Quantity</label>
+                    <input type="text" id="editQuantity" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required>
+                </div>
+                <div>
+                    <label for="editPrice" class="block text-sm font-medium">Price ($)</label>
+                    <input type="number" id="editPrice" step="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required>
+                </div>
+                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-full w-full">Update</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // Load data from localStorage
+        let foodItems = JSON.parse(localStorage.getItem('foodItems')) || [];
+        
+        // Function to render food items
+        function renderFoodItems(items = foodItems) {
+            const foodList = document.getElementById('foodList');
+            foodList.innerHTML = '';
+            items.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'card bg-white bg-opacity-90 rounded-lg overflow-hidden shadow-lg';
+                
+                // Set placeholder image based on category
+                let imageSrc = '';
+                let altText = '';
+                if (item.category === 'Vegetable') {
+                    imageSrc = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/c9f42bb5-4ea9-4d31-8dba-86e4dd76b6ea.png';
+                    altText = 'Fresh colorful vegetable like broccoli and carrots arranged on a wooden cutting board';
+                } else if (item.category === 'Fruit') {
+                    imageSrc = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/b44e7b61-9084-40c7-85df-09bd37ae4c11.png';
+                    altText = 'Assortment of vibrant fruits including apples, oranges, and bananas in a fruit bowl';
+                } else if (item.category === 'Dairy') {
+                    imageSrc = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/ec20e30c-b325-4464-9e65-9e0cb332a124.png';
+                    altText = 'Dairy products like milk bottles, cheese wedges, and yogurt cups on a refrigerated shelf';
+                } else if (item.category === 'Meat') {
+                    imageSrc = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/d2ca52ce-7837-4813-8102-114cb903b1f3.png';
+                    altText = 'Selection of fresh meat cuts including steak and chicken on a butcher block';
+                } else {
+                    imageSrc = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/b7f07e47-ee89-46a3-8c60-3e01ee7dbf4f.png';
+                    altText = 'Bags and boxes of various grains like rice, wheat, and oats stacked in a pantry';
+                }
+                
+                card.innerHTML = `
+                    <img src="${imageSrc}" alt="${altText}" class="food-image" onerror="this.src='https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/9fbe6647-285c-43ce-b311-bf495fe2d00f.png'">
+                    <div class="p-4">
+                        <h3 class="font-bold text-xl mb-2 text-gray-800">${item.name}</h3>
+                        <p class="text-gray-600 mb-2">Category: ${item.category}</p>
+                        <p class="text-gray-600 mb-2">Quantity: ${item.quantity}</p>
+                        <p class="text-indigo-600 font-semibold mb-4">Price: $${item.price}</p>
+                        <div class="flex space-x-2">
+                            <button onclick="editItem(${index})" class="tooltip bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full">
+                                Edit
+                                <span class="tooltiptext">Edit this item</span>
+                            </button>
+                            <button onclick="deleteItem(${index})" class="tooltip bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full">
+                                Delete
+                                <span class="tooltiptext">Delete this item</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                foodList.appendChild(card);
+            });
+            updateTotalValue();
+        }
+        
+        // Function to update total inventory value
+        function updateTotalValue() {
+            const total = foodItems.reduce((sum, item) => sum + parseFloat(item.price), 0);
+            document.getElementById('totalValue').textContent = total.toFixed(2);
+        }
+        
+        // Add new food item
+        document.getElementById('addForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const category = document.getElementById('category').value;
+            const quantity = document.getElementById('quantity').value;
+            const price = document.getElementById('price').value;
+            
+            foodItems.push({ name, category, quantity, price });
+            localStorage.setItem('foodItems', JSON.stringify(foodItems));
+            renderFoodItems();
+            document.getElementById('addForm').reset();
+        });
+        
+        // Edit food item
+        function editItem(index) {
+            const modal = document.getElementById('editModal');
+            const item = foodItems[index];
+            document.getElementById('editIndex').value = index;
+            document.getElementById('editName').value = item.name;
+            document.getElementById('editCategory').value = item.category;
+            document.getElementById('editQuantity').value = item.quantity;
+            document.getElementById('editPrice').value = item.price;
+            modal.style.display = 'block';
+        }
+        
+        // Close modal
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+        
+        // Update food item
+        document.getElementById('editForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const index = document.getElementById('editIndex').value;
+            foodItems[index] = {
+                name: document.getElementById('editName').value,
+                category: document.getElementById('editCategory').value,
+                quantity: document.getElementById('editQuantity').value,
+                price: document.getElementById('editPrice').value
+            };
+            localStorage.setItem('foodItems', JSON.stringify(foodItems));
+            renderFoodItems();
+            closeModal();
+        });
+        
+        // Delete food item
+        function deleteItem(index) {
+            if (confirm('Are you sure you want to delete this item?')) {
+                foodItems.splice(index, 1);
+                localStorage.setItem('foodItems', JSON.stringify(foodItems));
+                renderFoodItems();
+            }
+        }
+        
+        // Search functionality
+        document.getElementById('search').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredItems = foodItems.filter(item => 
+                item.name.toLowerCase().includes(searchTerm) || 
+                item.category.toLowerCase().includes(searchTerm)
+            );
+            renderFoodItems(filteredItems);
+        });
+        
+        // Initial render
+        renderFoodItems();
+    </script>
+</body>
+</html>
+</content>
+</create_file>
